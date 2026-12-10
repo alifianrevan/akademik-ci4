@@ -1,69 +1,251 @@
-# CodeIgniter 4 Application Starter
+# Sistem Akademik — CodeIgniter 4 (Tugas 8 & Tugas 9 PBW)
 
-## What is CodeIgniter?
+Proyek aplikasi web **Sistem Akademik** berbasis **CodeIgniter 4** (arsitektur MVC) yang mencakup manajemen data mahasiswa (CRUD + validasi) pada **Tugas 8** serta halaman dashboard ringkasan data akademik dengan tampilan **CSS responsif mobile-first** pada **Tugas 9**.
 
-CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.
-More information can be found at the [official site](https://codeigniter.com).
+---
 
-This repository holds a composer-installable app starter.
-It has been built from the
-[development repository](https://github.com/codeigniter4/CodeIgniter4).
+## Sampul & Daftar Anggota Kelompok
 
-More information about the plans for version 4 can be found in [CodeIgniter 4](https://forum.codeigniter.com/forumdisplay.php?fid=28) on the forums.
+- **Mata Kuliah**: Pemrograman Berbasis Web (PBW)
+- **Topik**: Tugas 8 (CRUD & Validasi CodeIgniter 4) dan Tugas 9 (Dashboard & CSS Responsif Mobile-First)
+- **Kelas / Kelompok**: `[Kelas / Nama Kelompok]`
 
-You can read the [user guide](https://codeigniter.com/user_guide/)
-corresponding to the latest version of the framework.
+| Anggota | Nama | NIM | Tugas Kode | Bagian README |
+| :---: | :--- | :--- | :--- | :--- |
+| **1** | `[Nama Anggota 1]` | `[NIM Anggota 1]` | **T8 Fondasi + Read**: install CI4, konfigurasi `.env`/database, tabel `mahasiswa`, `MahasiswaModel`, routes, halaman daftar `/mahasiswa` | Setup & Read |
+| **2** | `[Nama Anggota 2]` | `[NIM Anggota 2]` | **T8 Create**: form `/mahasiswa/tambah`, method `store`, validation rules CI4 (NIM wajib & unik, IPK 0–4), tampilkan error di view | Create & Validasi |
+| **3** | `[Nama Anggota 3]` | `[NIM Anggota 3]` | **T8 Update + Delete**: form ubah, method `update` (validasi unik kecuali ID sendiri), hapus data, flash message | Update & Delete |
+| **4** | `[Nama Anggota 4]` | `[NIM Anggota 4]` | **T9 Dashboard**: controller + view dashboard, 4 kartu (Mahasiswa, Dosen, Mata Kuliah, KRS) dengan jumlah dari database, `meta viewport` | Dashboard |
+| **5** | `[Nama Anggota 5]` | `[NIM Anggota 5]` | **T9 CSS Responsif**: `public/css/style.css` mobile-first (1 kolom), media query tablet `>= 600px` (2 kolom) dan desktop `>= 1000px` (4 kolom) | CSS Responsif + Penggabung |
 
-## Installation & updates
+---
 
-`composer create-project codeigniter4/appstarter` then `composer update` whenever
-there is a new release of the framework.
+## Bagian 1 — Setup & Read (Anggota 1)
 
-When updating, check the release notes to see if there are any changes you might need to apply
-to your `app` folder. The affected files can be copied or merged from
-`vendor/codeigniter4/framework/app`.
+### 1.1 Deskripsi Tugas
+Tugas 8 membangun modul manajemen data mahasiswa sederhana berbasis arsitektur MVC menggunakan **CodeIgniter 4**. Bagian **Setup & Read** mencakup instalasi project CI4, konfigurasi environment dan database MySQL, pembuatan `MahasiswaModel`, pengaturan routing, serta halaman daftar mahasiswa (`/mahasiswa`).
 
-## Setup
+### 1.2 Versi Framework & PHP
+- **PHP**: `8.3.33`
+- **CodeIgniter 4**: `4.7.6` (`codeigniter4/appstarter`)
+- **Composer**: `2.11.1`
 
-Copy `env` to `.env` and tailor for your app, specifically the baseURL
-and any database settings.
+### 1.3 Konfigurasi Database
+Konfigurasi dilakukan dengan menyalin file `env` menjadi `.env` lalu mengaktifkan mode `development` dan pengaturan database MySQL:
 
-## Important Change with index.php
+```ini
+CI_ENVIRONMENT = development
 
-`index.php` is no longer in the root of the project! It has been moved inside the *public* folder,
-for better security and separation of components.
+database.default.hostname = localhost
+database.default.database = akademik_ci4
+database.default.username = root
+database.default.password =
+database.default.DBDriver = MySQLi
+database.default.port = 3306
+```
 
-This means that you should configure your web server to "point" to your project's *public* folder, and
-not to the project root. A better practice would be to configure a virtual host to point there. A poor practice would be to point your web server to the project root and expect to enter *public/...*, as the rest of your logic and the
-framework are exposed.
+Struktur database `akademik_ci4` dan tabel `mahasiswa` tersedia pada file `database.sql`:
+- `id` (`INT`, `AUTO_INCREMENT`, `PRIMARY KEY`)
+- `nim` (`VARCHAR(20)`, `NOT NULL`, `UNIQUE`)
+- `nama` (`VARCHAR(100)`, `NOT NULL`)
+- `prodi` (`VARCHAR(100)`, `NOT NULL`)
+- `ipk` (`DECIMAL(3,2)`, `NOT NULL`)
 
-**Please** read the user guide for a better explanation of how CI4 works!
+### 1.4 Struktur Folder
+```text
+akademik-ci4/
+├── app/
+│   ├── Config/
+│   │   └── Routes.php
+│   ├── Controllers/
+│   │   ├── Dashboard.php
+│   │   └── MahasiswaController.php
+│   ├── Models/
+│   │   └── MahasiswaModel.php
+│   └── Views/
+│       ├── dashboard.php
+│       └── mahasiswa/
+│           └── index.php
+├── docs/               # Screenshot dokumentasi
+├── public/
+│   ├── css/
+│   │   └── style.css   # Stylesheet responsif mobile-first
+│   └── index.php       # Entry point aplikasi
+├── tests/              # File pengujian aplikasi
+├── vendor/             # Library dependensi Composer
+├── writable/           # File cache, logs, dan session
+├── database.sql        # Skema database & data awal
+└── builds              # File untuk build aplikasi
+```
 
-## Repository Management
+### 1.5 Routes
+Konfigurasi pada `app/Config/Routes.php`:
+```php
+$routes->get('/', 'Home::index');
+$routes->get('/mahasiswa', 'MahasiswaController::index');
+$routes->get('/dashboard', 'Dashboard::index');
+```
+Route `GET /mahasiswa` mengarahkan permintaan ke method `index()` pada `MahasiswaController`, sedangkan `GET /dashboard` mengarah ke `Dashboard::index`.
 
-We use GitHub issues, in our main repository, to track **BUGS** and to track approved **DEVELOPMENT** work packages.
-We use our [forum](http://forum.codeigniter.com) to provide SUPPORT and to discuss
-FEATURE REQUESTS.
+### 1.6 Penjelasan Model dan Halaman Daftar
+- **Model (`app/Models/MahasiswaModel.php`)**:
+  Menggunakan `CodeIgniter\Model` yang terhubung ke tabel `mahasiswa` dengan primary key `id` serta `$allowedFields = ['nim', 'nama', 'prodi', 'ipk']`.
+- **Controller (`app/Controllers/MahasiswaController.php`)**:
+  Method `index()` membuat instance `MahasiswaModel`, mengambil seluruh baris data menggunakan `$model->findAll()`, dan mengirimkannya ke view `mahasiswa/index`.
+- **View (`app/Views/mahasiswa/index.php`)**:
+  Menampilkan tabel HTML berisi kolom **NIM, Nama, Prodi, IPK** dengan perulangan `foreach ($mahasiswa as $mhs)` dan fungsi `esc()` untuk mencegah XSS, serta tautan `Tambah Mahasiswa` menuju `/mahasiswa/tambah`.
 
-This repository is a "distribution" one, built by our release preparation script.
-Problems with it can be raised on our forum, or as issues in the main repository.
+### 1.7 Screenshot Halaman Daftar (`/mahasiswa`)
+![Halaman Daftar Mahasiswa](docs/screenshot-daftar-mahasiswa.png)
 
-## Server Requirements
+---
 
-PHP version 8.2 or higher is required, with the following extensions installed:
+## Bagian 2 — Create & Validasi (Anggota 2)
 
-- [intl](http://php.net/manual/en/intl.requirements.php)
-- [mbstring](http://php.net/manual/en/mbstring.installation.php)
+> *Placeholder — bagian ini menunggu pengisian dokumentasi dan kode dari Anggota 2.*
 
-> [!WARNING]
-> - The end of life date for PHP 7.4 was November 28, 2022.
-> - The end of life date for PHP 8.0 was November 26, 2023.
-> - The end of life date for PHP 8.1 was December 31, 2025.
-> - If you are still using below PHP 8.2, you should upgrade immediately.
-> - The end of life date for PHP 8.2 will be December 31, 2026.
+### 2.1 Validation Rules CI4
+- `[Isi penjelasan rules validasi NIM wajib & unik, nama, prodi, dan IPK 0–4 pada method store()]`
 
-Additionally, make sure that the following extensions are enabled in your PHP:
+### 2.2 Cara Menampilkan Pesan Error di View
+- `[Isi penjelasan penggunaan validation error / redirect()->back()->withInput() pada view form /mahasiswa/tambah]`
 
-- json (enabled by default - don't turn it off)
-- [mysqlnd](http://php.net/manual/en/mysqlnd.install.php) if you plan to use MySQL
-- [libcurl](http://php.net/manual/en/curl.requirements.php) if you plan to use the HTTP\CURLRequest library
+### 2.3 Screenshot Create & Validasi
+- `[Tambahkan screenshot form kosong]`
+- `[Tambahkan screenshot saat validasi error]`
+- `[Tambahkan screenshot setelah data berhasil ditambahkan]`
+
+---
+
+## Bagian 3 — Update & Delete (Anggota 3)
+
+> *Placeholder — bagian ini menunggu pengisian dokumentasi dan kode dari Anggota 3.*
+
+### 3.1 Alur Ubah dan Hapus Data
+- `[Isi penjelasan route & method edit(), update() dengan validasi unik kecuali ID sendiri, serta method delete()]`
+
+### 3.2 Flash Message
+- `[Isi penjelasan penggunaan session()->setFlashdata() dan penampilan pesan di view]`
+
+### 3.3 Screenshot Update & Delete
+- `[Tambahkan screenshot sebelum ubah]`
+- `[Tambahkan screenshot sesudah ubah]`
+- `[Tambahkan screenshot setelah hapus data]`
+
+---
+
+## Bagian 4 — Dashboard (Anggota 4)
+
+> *Placeholder — kode `app/Controllers/Dashboard.php` dan `app/Views/dashboard.php` sudah tersedia di repository; bagian dokumentasi dan screenshot ini menunggu pengisian dari Anggota 4.*
+
+### 4.1 Struktur Controller dan View
+- `[Isi penjelasan Dashboard::index() yang menghitung jumlah baris tabel mahasiswa, dosen, mata_kuliah, dan krs dari database lalu mengirimkannya ke app/Views/dashboard.php]`
+
+### 4.2 Penjelasan 4 Kartu & `meta viewport`
+- `[Isi penjelasan 4 kartu statistik (Mahasiswa, Dosen, Mata Kuliah, KRS) serta fungsi tag <meta name="viewport" content="width=device-width, initial-scale=1">]`
+
+### 4.3 Screenshot Dashboard
+- `[Tambahkan screenshot halaman dashboard dari Anggota 4]`
+
+---
+
+## Bagian 5 — CSS Responsif (Anggota 5)
+
+### 5.1 Konsep Mobile-First
+File `public/css/style.css` dirancang menggunakan pendekatan **mobile-first**, yaitu menuliskan aturan tata letak dasar untuk layar paling kecil (smartphone) terlebih dahulu sebelum menambahkan penyesuaian untuk layar lebih besar melalui `@media (min-width: ...)`.
+
+Keunggulan pendekatan ini pada dashboard Sistem Akademik:
+- Perangkat smartphone langsung menerima layout 1 kolom yang rapi tanpa perlu menimpa aturan layout desktop.
+- Penambahan kolom pada tablet (`>= 600px`) dan desktop (`>= 1000px`) berlangsung progresif dan mudah dipelihara.
+- Bekerja selaras dengan `<meta name="viewport" content="width=device-width, initial-scale=1">` pada `app/Views/dashboard.php` agar skala piksel CSS sesuai dengan lebar layar perangkat.
+
+### 5.2 Breakpoint dan Implementasi CSS
+Tata letak kartu di dalam `.dashboard` menggunakan **CSS Grid** dengan tiga rentang breakpoint:
+
+| Perangkat | Lebar Viewport | Media Query | Tata Letak Grid |
+| :--- | :--- | :--- | :--- |
+| **Smartphone** | `< 600px` | Default (mobile-first) | **1 kolom** (`grid-template-columns: 1fr`) |
+| **Tablet** | `>= 600px` | `@media (min-width: 600px)` | **2 kolom** (`repeat(2, minmax(0, 1fr))`) |
+| **Desktop** | `>= 1000px` | `@media (min-width: 1000px)` | **4 kolom** (`repeat(4, minmax(0, 1fr))`) |
+
+Cuplikan inti pada `public/css/style.css`:
+
+```css
+/* Mobile-first: 1 kolom untuk smartphone (< 600px) */
+.dashboard {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+
+/* Tablet (>= 600px): 2 kolom */
+@media (min-width: 600px) {
+    .container {
+        padding-block: 2rem 3rem;
+        padding-inline: 1.5rem;
+    }
+
+    .dashboard {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem;
+    }
+}
+
+/* Desktop (>= 1000px): 4 kolom */
+@media (min-width: 1000px) {
+    .container {
+        padding-block: 2.5rem 3.5rem;
+        padding-inline: 2rem;
+    }
+
+    .dashboard {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1.5rem;
+    }
+}
+```
+
+Selain aturan grid responsif, `public/css/style.css` juga menerapkan:
+- **CSS Custom Properties (`:root`)** untuk warna permukaan, teks, border, radius, bayangan kartu, dan warna aksen tiap kartu (`Mahasiswa`, `Dosen`, `Mata Kuliah`, `KRS`).
+- **Tipografi adaptif (`clamp()`)** agar ukuran judul dan angka statistik tetap proporsional di semua layar sekaligus ramah zoom browser.
+- **Properti logis CSS** (`inline-size`, `max-inline-size`, `margin-inline`, `padding-inline`, `min-block-size: 100dvh`) dan dukungan `@media (prefers-reduced-motion: reduce)`.
+
+### 5.3 Screenshot Pengujian Responsif (DevTools F12)
+Pengujian tampilan responsif dilakukan pada `http://localhost:8080/dashboard` dengan emulasi ukuran layar DevTools:
+
+#### Tampilan Desktop (`1280px` — `>= 1000px`, 4 Kolom)
+![Tampilan Dashboard Desktop](docs/screenshot-dashboard-desktop.png)
+
+#### Tampilan Tablet (`768px` — `>= 600px`, 2 Kolom)
+![Tampilan Dashboard Tablet](docs/screenshot-dashboard-tablet.png)
+
+#### Tampilan Smartphone (`390px` — `< 600px`, 1 Kolom)
+![Tampilan Dashboard Smartphone](docs/screenshot-dashboard-smartphone.png)
+
+---
+
+## Cara Menjalankan Proyek Secara Lokal
+
+1. Pastikan PHP `>= 8.2`, Composer, dan MySQL sudah terpasang.
+2. Masuk ke direktori proyek dan pasang dependensi:
+   ```bash
+   cd akademik-ci4
+   composer install
+   ```
+3. Salin file `env` menjadi `.env`, lalu sesuaikan konfigurasi database MySQL (`database.default.database = akademik_ci4`, `username`, dan `password`).
+4. Impor file `database.sql` ke MySQL untuk membuat database `akademik_ci4` beserta tabel `mahasiswa`, `dosen`, `mata_kuliah`, dan `krs`.
+5. Jalankan server lokal CodeIgniter 4:
+   ```bash
+   php spark serve
+   ```
+6. Buka di browser:
+   - Daftar Mahasiswa: `http://localhost:8080/mahasiswa`
+   - Dashboard Akademik: `http://localhost:8080/dashboard`
+
+---
+
+## Kesimpulan
+
+1. Aplikasi **Sistem Akademik** telah dibangun di atas **CodeIgniter 4** dengan pemisahan struktur MVC (*Model–View–Controller*) yang rapi antara konfigurasi routing, model database, controller, dan view.
+2. Pada **Tugas 9**, halaman dashboard mampu menampilkan jumlah data dari 4 tabel database (`mahasiswa`, `dosen`, `mata_kuliah`, `krs`) dan tampil responsif di seluruh ukuran layar menggunakan `public/css/style.css` berbasis **mobile-first** (1 kolom pada smartphone `< 600px`, 2 kolom pada tablet `>= 600px`, dan 4 kolom pada desktop `>= 1000px`) tanpa *horizontal overflow*.
+3. Struktur dokumentasi gabungan di `README.md` telah disiapkan lengkap dengan sampul, Bagian 1, Bagian 5, dan slot terstruktur untuk Bagian 2, 3, dan 4 agar mudah dilengkapi saat seluruh anggota menyelesaikan bagiannya masing-masing.
