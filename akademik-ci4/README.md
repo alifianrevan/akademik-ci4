@@ -119,18 +119,77 @@ Route `GET /mahasiswa` mengarahkan permintaan ke method `index()` pada `Mahasisw
 
 ## Bagian 3 — Update & Delete (Anggota 3)
 
-> *Placeholder — bagian ini menunggu pengisian dokumentasi dan kode dari Anggota 3.*
-
 ### 3.1 Alur Ubah dan Hapus Data
-- `[Isi penjelasan route & method edit(), update() dengan validasi unik kecuali ID sendiri, serta method delete()]`
+
+#### Routes (`app/Config/Routes.php`)
+Ditambahkan tiga route baru pada `MahasiswaController` untuk menangani form ubah, proses update, dan proses hapus berdasarkan `id` mahasiswa (`(:num)`):
+
+```php
+$routes->get('/mahasiswa/edit/(:num)', 'MahasiswaController::edit/$1');
+$routes->post('/mahasiswa/update/(:num)', 'MahasiswaController::update/$1');
+$routes->post('/mahasiswa/delete/(:num)', 'MahasiswaController::delete/$1');
+```
+
+#### Alur Ubah Data (`edit()` & `update()`)
+1. Pada halaman daftar (`app/Views/mahasiswa/index.php`), setiap baris data mahasiswa memiliki kolom **Aksi** dengan tombol **Ubah** yang mengarah ke `GET /mahasiswa/edit/{id}`.
+2. Method `MahasiswaController::edit($id)` mengambil data mahasiswa berdasarkan `$id` melalui `$model->find($id)`. Jika data tidak ditemukan, pengguna diarahkan kembali ke `/mahasiswa` disertai flash message error. Jika ditemukan, data dikirim ke view `app/Views/mahasiswa/edit.php` agar seluruh input terisi otomatis dengan data saat ini (`old('field', $mahasiswa['field'])`).
+3. Saat tombol **Simpan Perubahan** ditekan, form mengirim request `POST` ke `/mahasiswa/update/{id}` lengkap dengan token `csrf_field()`.
+4. Method `MahasiswaController::update($id)` menjalankan validasi CodeIgniter 4:
+   - **`nim`**: `required|max_length[20]|is_unique[mahasiswa.nim,id,{$id}]` — wajib diisi, maksimal 20 karakter, dan harus unik di tabel `mahasiswa` **kecuali untuk baris dengan `id` miliknya sendiri** (`id,{$id}`), sehingga pengguna tetap bisa menyimpan perubahan data lain (misalnya nama, prodi, atau IPK) tanpa mengganti NIM sendiri, namun akan ditolak jika memasukkan NIM milik mahasiswa lain.
+   - **`nama`**: `required|max_length[100]` — wajib diisi, maksimal 100 karakter.
+   - **`prodi`**: `required|max_length[100]` — wajib diisi, maksimal 100 karakter.
+   - **`ipk`**: `required|decimal|greater_than_equal_to[0]|less_than_equal_to[4]` — wajib diisi dan harus berupa angka dalam rentang `0.00`–`4.00`.
+5. Jika validasi gagal, controller melakukan `redirect()->back()->withInput()->with('errors', $this->validator->getErrors())` sehingga pesan error tampil di atas form dan di bawah masing-masing field yang bermasalah tanpa menghilangkan input yang sudah diketik.
+6. Jika validasi berhasil, data diperbarui melalui `$model->update($id, [...])`, flash message sukses disimpan, lalu pengguna diarahkan kembali ke `/mahasiswa`.
+
+#### Alur Hapus Data (`delete()`)
+1. Pada kolom **Aksi** di `app/Views/mahasiswa/index.php`, tombol **Hapus** dibungkus dalam `<form action="/mahasiswa/delete/{id}" method="post">` dengan `csrf_field()` agar penghapusan tidak dapat dipicu melalui request `GET`, serta dilengkapi dialog konfirmasi `onsubmit="return confirm(...)"` untuk mencegah penghapusan tidak sengaja.
+2. Setelah pengguna mengonfirmasi penghapusan, method `MahasiswaController::delete($id)` memastikan data dengan `$id` tersebut ada di database.
+3. Jika ada, controller menjalankan `$model->delete($id)`, menyimpan flash message konfirmasi penghapusan ke session, dan mengarahkan kembali ke `/mahasiswa`. Jika tidak ditemukan, flash message error ditampilkan.
 
 ### 3.2 Flash Message
-- `[Isi penjelasan penggunaan session()->setFlashdata() dan penampilan pesan di view]`
+Notifikasi satu kali tampil (*flash message*) diterapkan menggunakan fitur session CodeIgniter 4:
+
+- **Menyimpan pesan di Controller (`app/Controllers/MahasiswaController.php`)**:
+  ```php
+  // Saat berhasil ubah data
+  session()->setFlashdata('success', 'Data mahasiswa berhasil diperbarui.');
+
+  // Saat berhasil hapus data
+  session()->setFlashdata('success', 'Data mahasiswa "' . $mahasiswa['nama'] . '" berhasil dihapus.');
+
+  // Saat ID tidak ditemukan
+  session()->setFlashdata('error', 'Data mahasiswa tidak ditemukan.');
+  ```
+- **Menampilkan pesan di View (`app/Views/mahasiswa/index.php`)**:
+  ```php
+  <?php if (session()->getFlashdata('success')): ?>
+      <div class="alert alert-success" role="status">
+          <?= esc(session()->getFlashdata('success')); ?>
+      </div>
+  <?php endif; ?>
+
+  <?php if (session()->getFlashdata('error')): ?>
+      <div class="alert alert-error" role="alert">
+          <?= esc(session()->getFlashdata('error')); ?>
+      </div>
+  <?php endif; ?>
+  ```
+  Karena menggunakan `flashdata`, pesan otomatis muncul sekali tepat setelah redirect dan langsung hilang pada refresh halaman berikutnya. Seluruh output pesan dibungkus `esc()` untuk mencegah XSS.
 
 ### 3.3 Screenshot Update & Delete
-- `[Tambahkan screenshot sebelum ubah]`
-- `[Tambahkan screenshot sesudah ubah]`
-- `[Tambahkan screenshot setelah hapus data]`
+
+#### Sebelum Ubah (`/mahasiswa`)
+![Daftar Mahasiswa Sebelum Ubah](docs/screenshot-sebelum-ubah.png)
+
+#### Form Ubah — Pengujian Validasi Unik NIM (NIM Milik Mahasiswa Lain Ditolak)
+![Form Ubah Validasi NIM Unik](docs/screenshot-form-ubah-validasi.png)
+
+#### Sesudah Ubah (`/mahasiswa` + Flash Message Sukses, NIM Sendiri Tetap Diizinkan)
+![Daftar Mahasiswa Sesudah Ubah](docs/screenshot-sesudah-ubah.png)
+
+#### Setelah Hapus Data (`/mahasiswa` + Flash Message Hapus)
+![Daftar Mahasiswa Setelah Hapus](docs/screenshot-setelah-hapus.png)
 
 ---
 
