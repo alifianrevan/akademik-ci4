@@ -195,16 +195,34 @@ Notifikasi satu kali tampil (*flash message*) diterapkan menggunakan fitur sessi
 
 ## Bagian 4 — Dashboard (Anggota 4)
 
-> *Placeholder — kode `app/Controllers/Dashboard.php` dan `app/Views/dashboard.php` sudah tersedia di repository; bagian dokumentasi dan screenshot ini menunggu pengisian dari Anggota 4.*
-
 ### 4.1 Struktur Controller dan View
-- `[Isi penjelasan Dashboard::index() yang menghitung jumlah baris tabel mahasiswa, dosen, mata_kuliah, dan krs dari database lalu mengirimkannya ke app/Views/dashboard.php]`
+Halaman dashboard diakses melalui route `GET /dashboard` → `Dashboard::index` pada `app/Config/Routes.php` dengan pemisahan controller dan view sebagai berikut:
+
+- **Controller (`app/Controllers/Dashboard.php`)**:
+  Method `index()` membuka koneksi database dengan `\Config\Database::connect()`, menghitung jumlah baris dari empat tabel menggunakan `$db->table(...)->countAll()`, lalu mengirimkan array `$data` (`title` dan `cards`) ke view `dashboard`.
+- **View (`app/Views/dashboard.php`)**:
+  Menampilkan judul halaman, memuat stylesheet `public/css/style.css` melalui `base_url('css/style.css')`, serta merender 4 kartu statistik di dalam `<div class="dashboard">` menggunakan perulangan `foreach ($cards as $card)`. Seluruh output teks dibungkus `esc()` untuk mencegah XSS.
 
 ### 4.2 Penjelasan 4 Kartu & `meta viewport`
-- `[Isi penjelasan 4 kartu statistik (Mahasiswa, Dosen, Mata Kuliah, KRS) serta fungsi tag <meta name="viewport" content="width=device-width, initial-scale=1">]`
+
+#### 4 Kartu Statistik
+Setiap kartu menampilkan jumlah data *real-time* dari database `akademik_ci4` (bukan nilai *hardcode*):
+
+| Kartu | Tabel Database | Query CI4 | Data Awal (`database.sql`) |
+| :--- | :--- | :--- | :---: |
+| **Mahasiswa** | `mahasiswa` | `$db->table('mahasiswa')->countAll()` | 2 |
+| **Dosen** | `dosen` | `$db->table('dosen')->countAll()` | 3 |
+| **Mata Kuliah** | `mata_kuliah` | `$db->table('mata_kuliah')->countAll()` | 4 |
+| **KRS** | `krs` | `$db->table('krs')->countAll()` | 5 |
+
+#### Fungsi `meta viewport`
+Tag `<meta name="viewport" content="width=device-width, initial-scale=1">` pada `<head>` di `app/Views/dashboard.php` berfungsi agar:
+- **`width=device-width`**: Lebar viewport halaman menyesuaikan lebar layar asli perangkat (tidak dipaksa memakai lebar desktop).
+- **`initial-scale=1`**: Halaman dibuka pada skala `1:1` tanpa diperkecil otomatis, sehingga `@media` query pada CSS responsif (`public/css/style.css`) dapat bekerja dengan benar di smartphone, tablet, maupun desktop.
 
 ### 4.3 Screenshot Dashboard
-- `[Tambahkan screenshot halaman dashboard dari Anggota 4]`
+![Halaman Dashboard Sistem Akademik](docs/screenshot-dashboard.png)
+
 
 ---
 
